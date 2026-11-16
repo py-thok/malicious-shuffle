@@ -1,5 +1,5 @@
 use crate::constants::COMMON_RAND_MSG;
-use crate::field::{GFp, gfp_from_u64};
+use crate::field::{GFp, GOLDILOCKS_MODULUS, gfp_from_u64};
 use crate::modarith::types::ModArithmeticShare;
 use crate::transport::proto::FilteredMsgRelay;
 use crate::transport::setup::CommonSetupMessage;
@@ -73,5 +73,11 @@ where
 }
 
 pub fn random_mod_p(rng: &mut ChaCha20Rng) -> GFp {
-    gfp_from_u64(rng.next_u64())
+    loop {
+        let value = rng.next_u64();
+
+        if value < GOLDILOCKS_MODULUS {
+            return gfp_from_u64(value);
+        }
+    }
 }
