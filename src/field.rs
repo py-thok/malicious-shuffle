@@ -7,6 +7,8 @@ pub struct GoldilocksConfig;
 
 pub type GFp = Fp64<MontBackend<GoldilocksConfig, 1>>;
 
+pub const GOLDILOCKS_MODULUS: u64 = 18446744069414584321;
+
 #[inline]
 pub fn gfp_from_u64(value: u64) -> GFp {
     GFp::from(value)
