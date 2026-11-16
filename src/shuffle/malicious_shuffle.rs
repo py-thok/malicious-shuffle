@@ -1,15 +1,15 @@
 use crate::{
-    field::{GFp, gfp_from_u64},
+    field::GFp,
     shuffle::helper::par_chunk,
 };
+use rand::SeedableRng;
 use crypto_bigint::{Encoding, U256};
 use mpc_mate::coord::Relay;
-use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha20Rng;
 use rayon::{join, prelude::*};
 
 use crate::{
-    common_randomness::CommonRandomness,
+    common_randomness::{CommonRandomness, random_mod_p},
     modarith::types::ModArithmeticShare,
     profiler::{self, ProfiledProtocol},
     shuffle::coin::run_coin,
@@ -49,7 +49,7 @@ fn sample_verification_masks(seed: U256, len: usize) -> Vec<GFp> {
     let mut rng = ChaCha20Rng::from_seed(seed.to_be_bytes());
     let mut out = Vec::with_capacity(4 * len);
     for _ in 0..4 * len {
-        out.push(gfp_from_u64(rng.next_u64()));
+        out.push(random_mod_p(&mut rng));
     }
     out
 }
