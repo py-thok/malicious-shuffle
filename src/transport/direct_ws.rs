@@ -20,7 +20,8 @@ use tokio::{
     sync::{Notify, mpsc},
 };
 use tokio_tungstenite::{
-    MaybeTlsStream, WebSocketStream, accept_async, connect_async, tungstenite::Message as WsMessage,
+    MaybeTlsStream, WebSocketStream, accept_async_with_config, connect_async_with_config,
+    tungstenite::{Message as WsMessage, protocol::WebSocketConfig},
 };
 
 const DIRECT_WS_ROUTE_MAGIC: &[u8; 8] = b"DWSROUTE";
@@ -109,6 +110,13 @@ fn direct_ws_connect_timeout() -> Duration {
     Duration::from_secs(secs)
 }
 
+fn direct_ws_config() -> WebSocketConfig {
+    let mut config = WebSocketConfig::default();
+    config.max_message_size = None;
+    config.max_frame_size = None;
+    config
+}
+
 pub struct DirectWsRelay {
     party_id: usize,
     peers: Arc<Mutex<HashMap<usize, mpsc::UnboundedSender<Vec<u8>>>>>,
@@ -153,7 +161,9 @@ impl DirectWsRelay {
                     let incoming_tx = incoming_tx.clone();
 
                     tokio::spawn(async move {
-                        let Ok(ws_stream) = accept_async(tcp_stream).await else {
+                        let Ok(ws_stream) =
+                            accept_async_with_config(tcp_stream, Some(direct_ws_config())).await
+                        else {
                             return;
                         };
 
@@ -180,7 +190,13 @@ impl DirectWsRelay {
 
             tokio::spawn(async move {
                 loop {
-                    match connect_async(peer_url.as_str()).await {
+                    match connect_async_with_config(
+                        peer_url.as_str(),
+                        Some(direct_ws_config()),
+                        false,
+                    )
+                    .await
+                    {
                         Ok((ws_stream, _response)) => {
                             set_nodelay_if_plain_ws(&ws_stream);
 
